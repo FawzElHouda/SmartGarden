@@ -1,0 +1,1 @@
+"""Garden edge simulation package."""

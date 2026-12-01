@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1622">
+  <title>Jardin intelligent 3D · Multi-Agent Edge</title>
+  <link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-icon">♧</span><span>Jardin <em>Edge Lab</em></span></a>
+    <span class="local-badge"><i></i> PYTHON · EDGE LOCAL</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div>
+        <p class="eyebrow">PROTOTYPE IoT EDGE · MULTI-AGENTS · PYTHON</p>
+        <h1>Une serre <em>intelligente</em></h1>
+        <p class="intro-copy">Clique sur un scénario pour lancer un cycle complet, ou règle les capteurs puis clique sur Transmettre à Edge. Chaque agent consulte un LLM local avec son propre rôle ; le coordinateur vérifie les propositions avant d’activer la serre 3D.</p>
+      </div>
+      <div class="intro-note"><span>●</span><span id="llm-status">LLM Ollama · test au premier cycle</span></div>
+    </section>
+
+    <section class="mqtt-card panel" id="mqtt-card" aria-live="polite">
+      <span class="mqtt-led"></span>
+      <div class="mqtt-copy"><span class="small-label">CONNEXION EDGE</span><strong id="mqtt-status">Mode simulation · MQTT désactivé</strong><p id="mqtt-detail">Les curseurs pilotent les agents. Pour un broker MQTT et Home Assistant, configure mqtt.env puis redémarre le serveur.</p></div>
+    </section>
+    <section class="controls panel" aria-labelledby="sensors-title">
+      <div class="section-heading">
+        <div><span class="small-label">1 · MESURES VIRTUELLES</span><h2 id="sensors-title">Capteurs de la serre</h2></div>
+        <div class="rain-control"><span id="rain-state">Pas de pluie</span><button id="rain-toggle" class="toggle" type="button" aria-label="Activer la pluie" aria-pressed="false"><span></span></button></div>
+      </div>
+      <div class="sensor-grid">
+        <label class="sensor-control" for="soil">
+          <span class="sensor-icon blue">◉</span><span class="sensor-name">Humidité du sol</span><strong><span id="soil-value">24</span><small>%</small></strong>
+          <input id="soil" type="range" min="0" max="100" value="24" step="1"><span class="range-ends"><span>0 % · sec</span><span>100 % · humide</span></span>
+        </label>
+        <label class="sensor-control" for="temperature">
+          <span class="sensor-icon pink">⌁</span><span class="sensor-name">Température</span><strong><span id="temperature-value">31</span><small>°C</small></strong>
+          <input id="temperature" type="range" min="10" max="45" value="31" step="1"><span class="range-ends"><span>10 °C</span><span>45 °C</span></span>
+        </label>
+        <label class="sensor-control" for="light">
+          <span class="sensor-icon yellow">☼</span><span class="sensor-name">Lumière</span><strong><span id="light-value">1 600</span><small>lux</small></strong>
+          <input id="light" type="range" min="0" max="30000" value="1600" step="500"><span class="range-ends"><span>0 lux</span><span>30 000 lux</span></span>
+        </label>
+        <label class="sensor-control" for="reservoir">
+          <span class="sensor-icon green">♒</span><span class="sensor-name">Réserve d’eau</span><strong><span id="reservoir-value">65</span><small>%</small></strong>
+          <input id="reservoir" type="range" min="0" max="100" value="65" step="1"><span class="range-ends"><span>0 % · vide</span><span>100 % · pleine</span></span>
+        </label>
+      </div>
+      <div class="control-footer">
+        <div class="presets"><span>SCÉNARIOS</span><button type="button" data-preset="dry">Sol sec</button><button type="button" data-preset="heat">Canicule</button><button type="button" data-preset="rain">Pluie</button></div>
+        <button id="simulate-button" class="primary-button" type="button"><span>▶</span> Transmettre à Edge</button>
+      </div>
+    </section>
+
+    <section class="panel garden-panel" aria-labelledby="garden-title">
+      <div class="section-heading garden-heading">
+        <div><span class="small-label">2 · JUMEAU VIRTUEL</span><h2 id="garden-title">Mini-serre interactive en 3D</h2><p>Glisse pour tourner · molette pour zoomer · double-clique pour recentrer</p></div>
+        <span class="scene-live"><i></i><span id="scene-state">En attente des mesures</span></span>
+      </div>
+      <div class="scene-wrap"><canvas id="garden-scene" class="garden-scene" tabindex="0" aria-label="Mini-serre 3D interactive, tourner en glissant la souris, zoomer avec la molette">La visualisation 3D requiert un navigateur avec Canvas.</canvas><div class="scene-hint">VUE 3D · GLISSER POUR TOURNER</div></div>
+      <div class="scene-legend"><span><i class="soil-key"></i> Humidité du sol</span><span><i class="sensor-key"></i> Capteur virtuel</span><span><i class="active-key"></i> Équipement actif</span><span class="scene-reading" id="scene-reading">Sol 24 % · 31 °C · 1 600 lux · réserve 65 %</span></div>
+    </section>
+
+    <section class="panel topology-panel" aria-labelledby="topology-title">
+      <div class="section-heading topology-heading">
+        <div><span class="small-label">3 · ARCHITECTURE EDGE MULTI-AGENTS</span><h2 id="topology-title">Les agents échangent leurs propositions</h2></div>
+        <span class="network-status"><i></i><span id="network-label">En attente des mesures</span></span>
+      </div>
+      <div class="topology-scroll"><div class="topology" id="topology">
+        <div class="stage sensor-stage" id="stage-sensors"><div class="stage-label">CAPTEURS VIRTUELS</div><div class="source-chip"><b>%</b> Humidité du sol</div><div class="source-chip"><b>°C</b> Température</div><div class="source-chip"><b>☼</b> Lumière</div><div class="source-chip"><b>♒</b> Réserve + pluie</div></div>
+        <div class="wire" data-wire="sensor-edge"><span>mesures JSON</span><i></i></div>
+        <div class="stage edge-stage" id="stage-edge"><div class="stage-label">RASPBERRY PI / SBC</div><div class="node-icon edge-icon">⌘</div><h3>Passerelle Edge</h3><p>API locale Python · contrôle des mesures</p><span class="node-state" id="edge-state">Prête</span></div>
+        <div class="wire vertical-wire" data-wire="edge-agents"><span>diffusion</span><i></i></div>
+        <div class="stage agent-stage" id="stage-agents"><div class="stage-label">AGENTS LLM · 3 RÔLES</div>
+          <article class="agent-node" id="agent-irrigation"><span class="agent-avatar irrigation-avatar">♧</span><div><b>Irrigation</b><small id="irrigation-state">En attente</small></div><span class="agent-dot"></span></article>
+          <article class="agent-node" id="agent-climate"><span class="agent-avatar climate-avatar">☼</span><div><b>Climat</b><small id="climate-state">En attente</small></div><span class="agent-dot"></span></article>
+          <article class="agent-node" id="agent-water"><span class="agent-avatar water-avatar">♒</span><div><b>Gestion de l’eau</b><small id="water-state">En attente</small></div><span class="agent-dot"></span></article>
+        </div>
+        <div class="wire" data-wire="agents-coordinator"><span>propositions</span><i></i></div>
+        <div class="stage coordinator-stage" id="stage-coordinator"><div class="stage-label">ARBITRAGE</div><div class="node-icon coordinator-icon">✳</div><h3>Coordinateur</h3><p id="coordinator-state">Attend les agents</p><span class="node-state" id="coordinator-badge">Inactif</span></div>
+        <div class="wire" data-wire="coordinator-devices"><span>commandes</span><i></i></div>
+        <div class="stage device-stage" id="stage-devices"><div class="stage-label">ACTIONNEURS VIRTUELS</div>
+          <div class="device-node" id="device-pump"><span>♧</span><div><b>Pompe d’irrigation</b><small>Arrêtée</small></div></div>
+          <div class="device-node" id="device-fan"><span>✣</span><div><b>Ventilation</b><small>Arrêtée</small></div></div>
+          <div class="device-node" id="device-grow-light"><span>☼</span><div><b>Lampe horticole</b><small>Éteinte</small></div></div>
+        </div>
+      </div></div>
+      <div class="decision-strip"><span class="decision-symbol">✳</span><div><span class="small-label">DÉCISION DU COORDINATEUR</span><p id="decision-text">Envoie des mesures pour voir la réaction de la serre.</p></div><span class="decision-count" id="decision-count">0 cycles</span></div>
+    </section>
+
+    <section class="lower-grid">
+      <section class="panel log-panel"><div class="section-heading"><div><span class="small-label">4 · MESSAGES EDGE</span><h2>Échanges entre les agents</h2></div><span class="counter-pill"><span id="message-count">0</span> messages</span></div><ol id="message-list" class="message-list"><li class="empty-log">Les messages Python apparaîtront ici après un cycle.</li></ol></section>
+      <section class="panel metrics-panel"><div class="section-heading"><div><span class="small-label">PERFORMANCE DU PROTOTYPE</span><h2>Mesures des agents Python</h2></div></div>
+        <div class="metric-grid"><div><strong id="metric-decisions">0</strong><span>cycles calculés</span></div><div><strong id="metric-messages">0</strong><span>messages traités</span></div><div><strong id="metric-latency">—</strong><span>latence coordinateur</span></div></div>
+        <div class="agent-performance"><div class="perf-heading"><span>Agent</span><span>Actions</span><span>LLM OK</span><span>Latence</span></div><div><b>Irrigation</b><span id="perf-irrigation">0 %</span><span id="llm-rate-irrigation">—</span><span id="latency-irrigation">—</span></div><div><b>Climat</b><span id="perf-climate">0 %</span><span id="llm-rate-climate">—</span><span id="latency-climate">—</span></div><div><b>Eau</b><span id="perf-water">0 %</span><span id="llm-rate-water">—</span><span id="latency-water">—</span></div></div>
+        <p class="metrics-note">La latence de chaque agent inclut la génération du modèle local. « Réponses LLM » indique le taux de réponses valides ; si Ollama est indisponible, les règles de secours sont indiquées.</p>
+      </section>
+    </section>
+    <footer>Python standard · navigateur local pour la vue 3D · agents modulaires · compatible avec une future passerelle Raspberry Pi / SBC</footer>
+  </main>
+  <script src="app.js?v=8"></script>
+</body>
+</html>
+
+
